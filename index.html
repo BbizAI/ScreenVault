@@ -2,758 +2,482 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SnapVault" />
-  <meta name="theme-color" content="#09090b" />
-  <title>SnapVault — Inbox & Outbox</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>SnapVault</title>
   <style>
-    * { box-sizing: border-box; }
+    :root {
+      --ink: #09090b; --dark: #18181b; --mid: #52525b; --soft: #71717a;
+      --line: #e4e4e7; --fill: #f4f4f5;
+      --left: max(16px, env(safe-area-inset-left));
+      --right: max(16px, env(safe-area-inset-right));
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f4f4f5;
-      color: #09090b;
-      -webkit-font-smoothing: antialiased;
+      margin: 0; min-height: 100vh; background: var(--fill); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
     }
-    .drop-active {
-      border-color: #18181b !important;
-      background-color: #f4f4f5 !important;
+    button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; transition: transform .1s; }
+    button:active { transform: scale(.97); }
+    :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+    svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .wrap { max-width: 512px; margin: 0 auto; }
+
+    header {
+      position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--line);
+      padding: calc(10px + env(safe-area-inset-top)) var(--right) 10px var(--left);
     }
-    .card-shadow {
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.06);
+    header .wrap { display: flex; align-items: center; gap: 12px; }
+    .tabs { display: flex; flex: 1; padding: 4px; border-radius: 12px; background: var(--fill); }
+    .tab { flex: 1; min-height: 44px; border-radius: 8px; background: none; color: var(--mid); font-size: 14px; font-weight: 600; }
+    .tab[aria-pressed="true"] { background: #fff; color: var(--dark); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .tab span { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--soft); }
+    .icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--fill); color: var(--mid); }
+
+    main { padding: 16px var(--right) 0 var(--left); }
+    .card { margin-bottom: 12px; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 0 0 1px rgba(0,0,0,.05); }
+    .thumb { display: block; width: 100%; height: 280px; padding: 0; background: var(--line); }
+    .thumb:active { transform: none; }
+    .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .row { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 14px; }
+    .info { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; }
+    .info a, .info p { margin: 0; color: var(--dark); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .info p { -webkit-line-clamp: 8; white-space: pre-line; }
+    .info a { padding: 4px 0; text-decoration-color: #a1a1aa; text-underline-offset: 2px; }
+    .info small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--soft); }
+    .move { min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 6px; border-radius: 12px; background: var(--fill); color: #3f3f46; font-size: 13px; font-weight: 600; }
+    .move.check { background: var(--dark); color: #fff; }
+    .move svg, .del svg { width: 17px; height: 17px; }
+    .del { background: none; color: var(--soft); }
+
+    #empty { padding: 80px 16px; text-align: center; font-size: 13px; color: var(--soft); }
+    #empty b { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: #3f3f46; }
+
+    .bar {
+      position: fixed; inset: auto 0 0; z-index: 30; background: #fff; border-top: 1px solid var(--line);
+      padding: 12px var(--right) calc(12px + env(safe-area-inset-bottom)) var(--left);
     }
-    .card-shadow:hover {
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 0 0 1px rgba(0, 0, 0, 0.1);
+    .bar .wrap { display: flex; gap: 10px; }
+    .bar button { flex: 1; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: var(--fill); color: var(--dark); font-size: 14px; font-weight: 600; }
+    .bar .main { background: var(--dark); color: #fff; }
+
+    #lightbox { position: fixed; inset: 0; z-index: 50; overflow: auto; background: #000; overscroll-behavior: contain; }
+    #lightbox img { display: block; width: 100%; max-width: 900px; min-height: 0; margin: 0 auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+    #close { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: var(--right); background: var(--dark); color: #fff; border: 1px solid #52525b; }
+
+    #toast {
+      position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
+      display: flex; align-items: center; width: max-content; max-width: calc(100vw - 32px); padding: 0 16px; min-height: 44px;
+      border-radius: 14px; background: var(--dark); color: #fff; font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.2);
     }
-    /* Hide scrollbar on horizontal filter pills */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-in { animation: slideUp 0.2s ease-out; }
+    #undo { min-height: 44px; margin: 0 -16px 0 4px; padding: 0 16px; background: none; color: #93c5fd; font-weight: 600; white-space: nowrap; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
-  <!-- Top Navigation -->
-  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-zinc-200">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-2.5">
-        <div class="w-7 h-7 rounded-lg bg-zinc-900 flex items-center justify-center">
-          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-          </svg>
-        </div>
-        <span class="font-semibold tracking-tight text-zinc-900 text-[15px]">SnapVault</span>
+  <header>
+    <div class="wrap">
+      <div class="tabs">
+        <button class="tab" data-box="inbox" aria-pressed="true">Inbox <span id="count-inbox">0</span></button>
+        <button class="tab" data-box="outbox" aria-pressed="false">Outbox <span id="count-outbox">0</span></button>
       </div>
-
-      <div class="flex items-center gap-2">
-        <button id="btn-review" onclick="openReviewModal()"
-          class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 bg-zinc-100 hover:bg-zinc-200 rounded-lg transition cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          Review
-        </button>
-
-        <button onclick="openShortcutsModal()"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition cursor-pointer"
-          title="iPhone Opdracht instellen">
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-          </svg>
-          <span class="hidden sm:inline">iPhone Shortcut</span>
-        </button>
-
-        <button onclick="openAddModal()"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg transition cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          <span>Nieuw</span>
-        </button>
-      </div>
+      <button class="icon" id="copy" aria-label="Kopieer alle links en tekst uit Inbox">
+        <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg>
+      </button>
     </div>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-
-    <!-- Segmented Switch: Inbox vs Outbox -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="inline-flex p-1 bg-zinc-200/70 rounded-xl w-full sm:w-auto">
-        <button id="tab-inbox" onclick="setBox('inbox')"
-          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer bg-white text-zinc-900 shadow-sm">
-          <span>Inbox</span>
-          <span id="count-inbox" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-zinc-100 text-zinc-700">0</span>
-        </button>
-        <button id="tab-outbox" onclick="setBox('outbox')"
-          class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer text-zinc-600 hover:text-zinc-900">
-          <span>Outbox</span>
-          <span id="count-outbox" class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-zinc-200/70 text-zinc-600">0</span>
-        </button>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <div class="relative flex-1 sm:w-56">
-          <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input id="search-input" type="text" placeholder="Zoeken..." oninput="renderItems()"
-            class="w-full pl-8 pr-3 py-1.5 text-sm bg-white border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 transition" />
-        </div>
-        <button id="btn-share-batch" onclick="copyShareSummary()"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-zinc-700 bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg transition cursor-pointer whitespace-nowrap"
-          title="Kopieer lijst van items gemarkeerd als 'Samen bekijken'">
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-          </svg>
-          <span class="hidden sm:inline">Deellijst</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Minimal Label Filters -->
-    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-      <button onclick="setTagFilter('all')" data-tag="all"
-        class="tag-pill px-3 py-1 text-xs font-medium rounded-full transition cursor-pointer whitespace-nowrap bg-zinc-900 text-white">
-        Alles
-      </button>
-      <button onclick="setTagFilter('Lezen / Reddit')" data-tag="Lezen / Reddit"
-        class="tag-pill px-3 py-1 text-xs font-medium rounded-full transition cursor-pointer whitespace-nowrap bg-white text-zinc-600 border border-zinc-200 hover:border-zinc-300">
-        Lezen / Reddit
-      </button>
-      <button onclick="setTagFilter('Samen bekijken')" data-tag="Samen bekijken"
-        class="tag-pill px-3 py-1 text-xs font-medium rounded-full transition cursor-pointer whitespace-nowrap bg-white text-zinc-600 border border-zinc-200 hover:border-zinc-300">
-        Samen bekijken
-      </button>
-      <button onclick="setTagFilter('Tip / Idee')" data-tag="Tip / Idee"
-        class="tag-pill px-3 py-1 text-xs font-medium rounded-full transition cursor-pointer whitespace-nowrap bg-white text-zinc-600 border border-zinc-200 hover:border-zinc-300">
-        Tip / Idee
-      </button>
-      <button onclick="setTagFilter('Bewaren')" data-tag="Bewaren"
-        class="tag-pill px-3 py-1 text-xs font-medium rounded-full transition cursor-pointer whitespace-nowrap bg-white text-zinc-600 border border-zinc-200 hover:border-zinc-300">
-        Bewaren
-      </button>
-    </div>
-
-    <!-- Quick Paste / Drop Strip -->
-    <div id="drop-zone" onclick="openAddModal()"
-      class="bg-white border border-dashed border-zinc-300 rounded-xl px-4 py-3 flex items-center justify-between gap-3 cursor-pointer hover:border-zinc-400 transition">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center shrink-0 text-zinc-500">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <p class="text-xs font-medium text-zinc-800 truncate">Sleep een screenshot hierheen, of plak met <kbd class="px-1.5 py-0.5 text-[10px] bg-zinc-100 border border-zinc-200 rounded font-mono">Ctrl+V</kbd> / <kbd class="px-1.5 py-0.5 text-[10px] bg-zinc-100 border border-zinc-200 rounded font-mono">⌘V</kbd></p>
-          <p class="text-[11px] text-zinc-500">Nieuwe items komen altijd eerst in je Inbox terecht.</p>
-        </div>
-      </div>
-      <span class="hidden sm:inline-block text-xs font-medium text-zinc-500 shrink-0">Toevoegen &rarr;</span>
-    </div>
-
-    <!-- Items Grid / List -->
-    <div id="items-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
-
-    <!-- Empty State -->
-    <div id="empty-state" class="hidden py-16 text-center">
-      <div class="w-12 h-12 mx-auto rounded-2xl bg-zinc-200/60 flex items-center justify-center text-zinc-400 mb-3">
-        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-      <p id="empty-title" class="text-sm font-semibold text-zinc-800">Je Inbox is leeg</p>
-      <p id="empty-desc" class="text-xs text-zinc-500 mt-1">Geen vergeten screenshots of posts meer.</p>
-    </div>
-
+  <main>
+    <div class="wrap" id="feed"></div>
+    <div id="empty" hidden><b id="empty-title"></b><span id="empty-sub"></span></div>
   </main>
 
-  <!-- Footer -->
-  <footer class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 border-t border-zinc-200/60 mt-4">
-    <span>Lokaal opgeslagen in je browser · geen account nodig</span>
-    <div class="flex items-center gap-3">
-      <button onclick="exportData()" class="hover:text-zinc-700 transition cursor-pointer">Export JSON</button>
-      <label class="hover:text-zinc-700 transition cursor-pointer">
-        Import JSON
-        <input type="file" accept=".json" class="hidden" onchange="importData(event)" />
-      </label>
-    </div>
-  </footer>
+  <input id="file-input" type="file" accept="image/*" multiple hidden />
 
-  <!-- ADD / EDIT MODAL -->
-  <div id="add-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-zinc-950/40 backdrop-blur-[2px] p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-xl border border-zinc-200 overflow-hidden animate-in">
-      <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-zinc-900">Toevoegen aan Inbox</h2>
-        <button onclick="closeAddModal()" class="text-zinc-400 hover:text-zinc-700 transition cursor-pointer">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <form id="add-form" onsubmit="saveItem(event)" class="p-5 space-y-4">
-        <!-- Image Upload / Preview -->
-        <div>
-          <div id="image-preview-wrap" class="hidden relative rounded-xl overflow-hidden border border-zinc-200 bg-zinc-50 mb-2">
-            <img id="image-preview" src="" alt="Preview" class="w-full max-h-48 object-contain" />
-            <button type="button" onclick="clearSelectedImage()"
-              class="absolute top-2 right-2 w-7 h-7 rounded-full bg-zinc-900/75 text-white flex items-center justify-center hover:bg-zinc-900 transition cursor-pointer">
-              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-          <label class="flex items-center justify-center gap-2 w-full py-3 px-4 border border-dashed border-zinc-300 rounded-xl text-xs font-medium text-zinc-600 hover:bg-zinc-50 hover:border-zinc-400 transition cursor-pointer">
-            <svg class="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>Kies screenshot (of plak met Ctrl+V)</span>
-            <input id="file-input" type="file" accept="image/*" class="hidden" onchange="handleFileSelect(event)" />
-          </label>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-zinc-700 mb-1">Titel / korte notitie</label>
-          <input id="input-title" type="text" required placeholder="Bijv. Interessante Reddit thread over..."
-            class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-zinc-700 mb-1">Link (optioneel)</label>
-          <input id="input-url" type="url" placeholder="https://reddit.com/r/..."
-            class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-zinc-700 mb-1.5">Label (optioneel)</label>
-          <div class="grid grid-cols-2 gap-2" id="tag-selector">
-            <button type="button" onclick="selectFormTag('Lezen / Reddit')" data-form-tag="Lezen / Reddit"
-              class="form-tag-btn px-3 py-2 text-xs font-medium rounded-lg border border-zinc-900 bg-zinc-900 text-white transition cursor-pointer text-left">
-              Lezen / Reddit
-            </button>
-            <button type="button" onclick="selectFormTag('Samen bekijken')" data-form-tag="Samen bekijken"
-              class="form-tag-btn px-3 py-2 text-xs font-medium rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 transition cursor-pointer text-left">
-              Samen bekijken
-            </button>
-            <button type="button" onclick="selectFormTag('Tip / Idee')" data-form-tag="Tip / Idee"
-              class="form-tag-btn px-3 py-2 text-xs font-medium rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 transition cursor-pointer text-left">
-              Tip / Idee
-            </button>
-            <button type="button" onclick="selectFormTag('Bewaren')" data-form-tag="Bewaren"
-              class="form-tag-btn px-3 py-2 text-xs font-medium rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 transition cursor-pointer text-left">
-              Bewaren
-            </button>
-          </div>
-        </div>
-
-        <div class="pt-2 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeAddModal()"
-            class="px-4 py-2 text-xs font-medium text-zinc-600 hover:text-zinc-900 rounded-lg cursor-pointer">
-            Annuleren
-          </button>
-          <button type="submit"
-            class="px-4 py-2 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg transition cursor-pointer">
-            Opslaan in Inbox
-          </button>
-        </div>
-      </form>
+  <div class="bar">
+    <div class="wrap">
+      <button class="main" id="pick">
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M14 8h.01"/></svg>
+        Screenshot
+      </button>
+      <button id="paste">
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/></svg>
+        Plak link
+      </button>
     </div>
   </div>
 
-  <!-- REVIEW MODAL (Swipe through Inbox) -->
-  <div id="review-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 backdrop-blur-[2px] p-4">
-    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-zinc-200 overflow-hidden animate-in">
-      <div class="px-5 py-3.5 border-b border-zinc-100 flex items-center justify-between">
-        <span class="text-xs font-semibold text-zinc-900">Inbox Review <span id="review-counter" class="text-zinc-400 font-normal ml-1"></span></span>
-        <button onclick="closeReviewModal()" class="text-zinc-400 hover:text-zinc-700 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <div id="review-body" class="p-5"></div>
-      <div class="px-5 py-3.5 bg-zinc-50 border-t border-zinc-100 flex items-center justify-between gap-2">
-        <button onclick="reviewSkip()" class="px-3.5 py-2 text-xs font-medium text-zinc-600 bg-white border border-zinc-200 hover:bg-zinc-100 rounded-lg cursor-pointer">
-          Laat in Inbox
-        </button>
-        <button onclick="reviewCheck()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-zinc-900 hover:bg-zinc-800 rounded-lg cursor-pointer">
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
-          Gecheckt &rarr; Outbox
-        </button>
-      </div>
-    </div>
+  <div id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot" hidden>
+    <img id="lightbox-img" alt="Screenshot op volledige breedte" />
+    <button class="icon" id="close" aria-label="Sluiten"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 
-  <!-- IPHONE SHORTCUT MODAL -->
-  <div id="shortcuts-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-zinc-950/40 backdrop-blur-[2px] p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-xl border border-zinc-200 overflow-hidden animate-in">
-      <div class="px-5 py-4 border-b border-zinc-100 flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-zinc-900">iPhone Screenshot Shortcut</h2>
-        <button onclick="closeShortcutsModal()" class="text-zinc-400 hover:text-zinc-700 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <div class="p-5 space-y-3 text-xs text-zinc-600 leading-relaxed">
-        <p class="text-zinc-800 font-medium">Voeg "Stuur naar SnapVault" toe aan je iPhone deelmenu:</p>
-        <ol class="list-decimal list-inside space-y-2">
-          <li>Open de app <strong>Opdrachten</strong> op je iPhone en tik op <strong>+</strong>.</li>
-          <li>Geef hem de naam <strong>Stuur naar SnapVault</strong>.</li>
-          <li>Tik op de naam bovenaan → zet <strong>Toon in deelblad</strong> aan.</li>
-          <li>Voeg de actie <strong>Open URL's</strong> toe met deze link:</li>
-        </ol>
-        <div class="flex items-center gap-2 bg-zinc-100 border border-zinc-200 rounded-lg px-3 py-2">
-          <code id="shortcut-url" class="text-[11px] text-zinc-800 truncate flex-1 font-mono"></code>
-          <button onclick="copyShortcutUrl()" class="text-[11px] font-medium text-zinc-900 hover:underline shrink-0 cursor-pointer">Kopieer</button>
-        </div>
-        <p class="text-[11px] text-zinc-500">
-          Na het maken van een screenshot tik je op de thumbnail → Deel → <strong>Stuur naar SnapVault</strong>. De app opent direct op het toevoegscherm.
-        </p>
-      </div>
-    </div>
-  </div>
-
-  <!-- IMAGE LIGHTBOX -->
-  <div id="lightbox" onclick="closeLightbox()" class="hidden fixed inset-0 z-50 bg-zinc-950/90 flex items-center justify-center p-4 cursor-zoom-out">
-    <img id="lightbox-img" src="" alt="Screenshot" class="max-w-full max-h-full rounded-lg shadow-2xl" />
-  </div>
-
-  <!-- TOAST -->
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-zinc-900 text-white text-xs font-medium rounded-full shadow-lg"></div>
+  <div id="toast" role="status" hidden><span id="toast-text"></span><button id="undo" hidden>Ongedaan maken</button></div>
 
   <script>
-    const STORAGE_KEY = 'snapvault_v3_items';
+    const OLD_KEY = 'snapvault_simple_v1';
+    const $ = id => document.getElementById(id);
+    const ICON = {
+      check: '<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>',
+      back: '<svg viewBox="0 0 24 24"><path d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>',
+      del: '<svg viewBox="0 0 24 24"><path d="M19 7l-.9 12.1a2 2 0 01-2 1.9H7.9a2 2 0 01-2-1.9L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>'
+    };
     let items = [];
-    let currentBox = 'inbox';
-    let currentTagFilter = 'all';
-    let selectedFormTag = 'Lezen / Reddit';
-    let selectedImageData = '';
-    let reviewQueue = [];
-    let reviewIndex = 0;
+    let box = 'inbox';
 
-    function loadItems() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        items = raw ? JSON.parse(raw) : [];
-      } catch {
-        items = [];
-      }
-      if (items.length === 0) {
-        items = [
-          {
-            id: crypto.randomUUID(),
-            title: 'Voorbeeld: Handige Reddit thread over BIFL spullen',
-            url: 'https://www.reddit.com/r/BuyItForLife/',
-            tag: 'Lezen / Reddit',
-            box: 'inbox',
-            image: '',
-            createdAt: Date.now() - 1000 * 60 * 35
-          },
-          {
-            id: crypto.randomUUID(),
-            title: 'Voorbeeld: Weekendtip om samen te bekijken',
-            url: '',
-            tag: 'Samen bekijken',
-            box: 'inbox',
-            image: '',
-            createdAt: Date.now() - 1000 * 60 * 120
-          }
-        ];
-        persist();
-      }
-    }
+    /* ---------- Opslag: IndexedDB (metadata en afbeeldingen apart) ---------- */
+    let dbPromise = null;
 
-    function persist() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      } catch (e) {
-        showToast('Opslag bijna vol — verwijder oude screenshots.');
-      }
-    }
-
-    function setBox(box) {
-      currentBox = box;
-      const tabInbox = document.getElementById('tab-inbox');
-      const tabOutbox = document.getElementById('tab-outbox');
-      if (box === 'inbox') {
-        tabInbox.className = 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer bg-white text-zinc-900 shadow-sm';
-        tabOutbox.className = 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer text-zinc-600 hover:text-zinc-900';
-      } else {
-        tabOutbox.className = 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer bg-white text-zinc-900 shadow-sm';
-        tabInbox.className = 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-1.5 text-sm font-medium rounded-lg transition cursor-pointer text-zinc-600 hover:text-zinc-900';
-      }
-      renderItems();
-    }
-
-    function setTagFilter(tag) {
-      currentTagFilter = tag;
-      document.querySelectorAll('.tag-pill').forEach(btn => {
-        if (btn.dataset.tag === tag) {
-          btn.className = 'tag-pill px-3 py-1 text-xs font-medium rounded-full transition cursor-pointer whitespace-nowrap bg-zinc-900 text-white';
-        } else {
-          btn.className = 'tag-pill px-3 py-1 text-xs font-medium rounded-full transition cursor-pointer whitespace-nowrap bg-white text-zinc-600 border border-zinc-200 hover:border-zinc-300';
-        }
-      });
-      renderItems();
-    }
-
-    function timeAgo(ts) {
-      const diff = Math.floor((Date.now() - ts) / 1000);
-      if (diff < 60) return 'zojuist';
-      if (diff < 3600) return `${Math.floor(diff / 60)}m geleden`;
-      if (diff < 86400) return `${Math.floor(diff / 3600)}u geleden`;
-      return `${Math.floor(diff / 86400)}d geleden`;
-    }
-
-    function escapeHtml(str) {
-      return (str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-    }
-
-    function renderItems() {
-      const inboxCount = items.filter(i => i.box === 'inbox').length;
-      const outboxCount = items.filter(i => i.box === 'outbox').length;
-      document.getElementById('count-inbox').textContent = inboxCount;
-      document.getElementById('count-outbox').textContent = outboxCount;
-
-      const query = document.getElementById('search-input').value.trim().toLowerCase();
-      const filtered = items
-        .filter(i => i.box === currentBox)
-        .filter(i => currentTagFilter === 'all' || i.tag === currentTagFilter)
-        .filter(i => !query || (i.title || '').toLowerCase().includes(query) || (i.url || '').toLowerCase().includes(query) || (i.tag || '').toLowerCase().includes(query))
-        .sort((a, b) => b.createdAt - a.createdAt);
-
-      const container = document.getElementById('items-container');
-      const empty = document.getElementById('empty-state');
-
-      if (filtered.length === 0) {
-        container.innerHTML = '';
-        empty.classList.remove('hidden');
-        document.getElementById('empty-title').textContent = currentBox === 'inbox' ? 'Je Inbox is leeg' : 'Nog niets in Outbox';
-        document.getElementById('empty-desc').textContent = currentBox === 'inbox'
-          ? 'Plak een screenshot of voeg een Reddit-post toe.'
-          : 'Items die je hebt gecheckt verschijnen hier.';
-        return;
-      }
-
-      empty.classList.add('hidden');
-      container.innerHTML = filtered.map(item => `
-        <article class="bg-white rounded-xl card-shadow overflow-hidden flex flex-col transition">
-          ${item.image ? `
-            <button type="button" onclick="openLightbox('${item.image}')" class="block w-full bg-zinc-100 border-b border-zinc-100 overflow-hidden cursor-zoom-in">
-              <img src="${item.image}" alt="" class="w-full h-44 object-cover hover:scale-[1.01] transition duration-200" />
-            </button>
-          ` : ''}
-          <div class="p-4 flex-1 flex flex-col gap-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <span class="inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-md bg-zinc-100 text-zinc-600">
-                ${escapeHtml(item.tag || 'Bewaren')}
-              </span>
-              <span class="text-[11px] text-zinc-400 shrink-0">${timeAgo(item.createdAt)}</span>
-            </div>
-
-            <h3 class="text-sm font-medium text-zinc-900 leading-snug break-words">${escapeHtml(item.title)}</h3>
-
-            ${item.url ? `
-              <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener"
-                class="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-900 truncate transition">
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                </svg>
-                <span class="truncate">${escapeHtml(item.url.replace(/^https?:\/\/(www\.)?/, ''))}</span>
-              </a>
-            ` : ''}
-
-            <div class="mt-auto pt-2.5 border-t border-zinc-100 flex items-center justify-between gap-2">
-              <button onclick="toggleBox('${item.id}')"
-                class="inline-flex items-center gap-1.5 text-xs font-medium ${item.box === 'inbox' ? 'text-zinc-900 hover:text-zinc-600' : 'text-zinc-500 hover:text-zinc-900'} transition cursor-pointer">
-                ${item.box === 'inbox' ? `
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                  </svg>
-                  <span>Naar Outbox</span>
-                ` : `
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
-                  </svg>
-                  <span>Terug naar Inbox</span>
-                `}
-              </button>
-
-              <button onclick="deleteItem('${item.id}')"
-                class="p-1 text-zinc-400 hover:text-red-600 rounded-md transition cursor-pointer" title="Verwijderen">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </article>
-      `).join('');
-    }
-
-    function toggleBox(id) {
-      const item = items.find(i => i.id === id);
-      if (!item) return;
-      item.box = item.box === 'inbox' ? 'outbox' : 'inbox';
-      persist();
-      renderItems();
-      showToast(item.box === 'outbox' ? 'Verplaatst naar Outbox' : 'Teruggezet in Inbox');
-    }
-
-    function deleteItem(id) {
-      items = items.filter(i => i.id !== id);
-      persist();
-      renderItems();
-      showToast('Verwijderd');
-    }
-
-    function openAddModal() {
-      document.getElementById('add-modal').classList.remove('hidden');
-      setTimeout(() => document.getElementById('input-title').focus(), 60);
-    }
-
-    function closeAddModal() {
-      document.getElementById('add-modal').classList.add('hidden');
-      document.getElementById('add-form').reset();
-      clearSelectedImage();
-      selectFormTag('Lezen / Reddit');
-    }
-
-    function selectFormTag(tag) {
-      selectedFormTag = tag;
-      document.querySelectorAll('.form-tag-btn').forEach(btn => {
-        if (btn.dataset.formTag === tag) {
-          btn.className = 'form-tag-btn px-3 py-2 text-xs font-medium rounded-lg border border-zinc-900 bg-zinc-900 text-white transition cursor-pointer text-left';
-        } else {
-          btn.className = 'form-tag-btn px-3 py-2 text-xs font-medium rounded-lg border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 transition cursor-pointer text-left';
-        }
-      });
-    }
-
-    function processImageFile(file) {
-      if (!file || !file.type.startsWith('image/')) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxDim = 1200;
-          let { width, height } = img;
-          if (width > maxDim || height > maxDim) {
-            if (width > height) { height = Math.round(height * maxDim / width); width = maxDim; }
-            else { width = Math.round(width * maxDim / height); height = maxDim; }
-          }
-          canvas.width = width;
-          canvas.height = height;
-          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-          selectedImageData = canvas.toDataURL('image/jpeg', 0.8);
-          document.getElementById('image-preview').src = selectedImageData;
-          document.getElementById('image-preview-wrap').classList.remove('hidden');
+    function openDb() {
+      return dbPromise ||= new Promise((resolve, reject) => {
+        const req = indexedDB.open('snapvault', 1);
+        req.onupgradeneeded = () => {
+          req.result.createObjectStore('items', { keyPath: 'id' });
+          req.result.createObjectStore('images');
         };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function handleFileSelect(event) {
-      processImageFile(event.target.files[0]);
-    }
-
-    function clearSelectedImage() {
-      selectedImageData = '';
-      document.getElementById('image-preview').src = '';
-      document.getElementById('image-preview-wrap').classList.add('hidden');
-      document.getElementById('file-input').value = '';
-    }
-
-    function saveItem(event) {
-      event.preventDefault();
-      const title = document.getElementById('input-title').value.trim();
-      const url = document.getElementById('input-url').value.trim();
-      if (!title) return;
-      items.unshift({
-        id: crypto.randomUUID(),
-        title,
-        url,
-        tag: selectedFormTag,
-        box: 'inbox',
-        image: selectedImageData,
-        createdAt: Date.now()
-      });
-      persist();
-      closeAddModal();
-      setBox('inbox');
-      showToast('Opgeslagen in Inbox');
-    }
-
-    // Review Mode
-    function openReviewModal() {
-      reviewQueue = items.filter(i => i.box === 'inbox');
-      if (reviewQueue.length === 0) {
-        showToast('Je Inbox is al helemaal leeg');
-        return;
-      }
-      reviewIndex = 0;
-      document.getElementById('review-modal').classList.remove('hidden');
-      renderReviewCard();
-    }
-
-    function closeReviewModal() {
-      document.getElementById('review-modal').classList.add('hidden');
-    }
-
-    function renderReviewCard() {
-      if (reviewIndex >= reviewQueue.length) {
-        closeReviewModal();
-        showToast('Review afgerond');
-        return;
-      }
-      const item = reviewQueue[reviewIndex];
-      document.getElementById('review-counter').textContent = `${reviewIndex + 1} / ${reviewQueue.length}`;
-      document.getElementById('review-body').innerHTML = `
-        <div class="space-y-3">
-          ${item.image ? `<img src="${item.image}" class="w-full max-h-60 object-contain rounded-xl border border-zinc-200 bg-zinc-50" />` : ''}
-          <span class="inline-block px-2 py-0.5 text-[11px] font-medium rounded-md bg-zinc-100 text-zinc-600">${escapeHtml(item.tag)}</span>
-          <p class="text-sm font-medium text-zinc-900">${escapeHtml(item.title)}</p>
-          ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="block text-xs text-zinc-500 underline truncate">${escapeHtml(item.url)}</a>` : ''}
-        </div>
-      `;
-    }
-
-    function reviewSkip() {
-      reviewIndex++;
-      renderReviewCard();
-    }
-
-    function reviewCheck() {
-      const item = items.find(i => i.id === reviewQueue[reviewIndex].id);
-      if (item) {
-        item.box = 'outbox';
-        persist();
-        renderItems();
-      }
-      reviewIndex++;
-      renderReviewCard();
-    }
-
-    // Share Summary
-    function copyShareSummary() {
-      const toShare = items.filter(i => i.box === 'inbox' && i.tag === 'Samen bekijken');
-      const list = toShare.length > 0 ? toShare : items.filter(i => i.box === 'inbox');
-      if (list.length === 0) {
-        showToast('Geen items in Inbox om te delen');
-        return;
-      }
-      const text = list.map(i => `• ${i.title}${i.url ? `\n  ${i.url}` : ''}`).join('\n\n');
-      navigator.clipboard.writeText(text).then(() => {
-        showToast(`${list.length} item(s) gekopieerd om te delen`);
+        req.onsuccess = () => {
+          req.result.onclose = () => { dbPromise = null; };
+          resolve(req.result);
+        };
+        req.onerror = () => { dbPromise = null; reject(req.error); };
       });
     }
 
-    // iPhone Shortcuts Modal
-    function openShortcutsModal() {
-      const base = window.location.href.split('?')[0].split('#')[0];
-      document.getElementById('shortcut-url').textContent = `${base}?new=1`;
-      document.getElementById('shortcuts-modal').classList.remove('hidden');
-    }
-    function closeShortcutsModal() {
-      document.getElementById('shortcuts-modal').classList.add('hidden');
-    }
-    function copyShortcutUrl() {
-      const txt = document.getElementById('shortcut-url').textContent;
-      navigator.clipboard.writeText(txt).then(() => showToast('Link gekopieerd'));
-    }
-
-    // Lightbox
-    function openLightbox(src) {
-      document.getElementById('lightbox-img').src = src;
-      document.getElementById('lightbox').classList.remove('hidden');
-    }
-    function closeLightbox() {
-      document.getElementById('lightbox').classList.add('hidden');
+    // Voert fn uit in één transactie; is pas klaar als alles echt is weggeschreven.
+    async function tx(mode, fn) {
+      let t;
+      try {
+        t = (await openDb()).transaction(['items', 'images'], mode);
+      } catch {
+        dbPromise = null; // iOS kan de verbinding verbreken op de achtergrond: één keer opnieuw
+        t = (await openDb()).transaction(['items', 'images'], mode);
+      }
+      return new Promise((resolve, reject) => {
+        t.onabort = () => reject(t.error);
+        const req = fn(t.objectStore('items'), t.objectStore('images'));
+        t.oncomplete = () => resolve(req && req.result);
+      });
     }
 
-    // Export / Import
-    function exportData() {
-      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'snapvault-backup.json';
-      a.click();
+    function saveError(err) {
+      toast(err && err.name === 'QuotaExceededError' ? 'Opslag vol. Verwijder oude items.' : 'Opslaan is niet gelukt');
     }
-    function importData(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          const parsed = JSON.parse(ev.target.result);
-          if (Array.isArray(parsed)) {
-            items = parsed;
-            persist();
-            renderItems();
-            showToast('Backup geïmporteerd');
-          }
-        } catch {
-          showToast('Ongeldig JSON-bestand');
+
+    const load = async () => { items = await tx('readonly', s => s.getAll()); };
+
+    // Eenmalig: items uit de oude localStorage-versie overzetten.
+    async function migrate() {
+      let old;
+      try { old = JSON.parse(localStorage.getItem(OLD_KEY)); } catch { return; }
+      if (!Array.isArray(old)) return;
+      await tx('readwrite', (s, imgs) => {
+        for (const o of old) {
+          if (!o || !o.id) continue;
+          const id = String(o.id);
+          let hasImg = false;
+          try {
+            if (o.img) {
+              imgs.put(Uint8Array.from(atob(o.img.split(',')[1]), c => c.charCodeAt(0)).buffer, id);
+              hasImg = true;
+            }
+          } catch { /* beschadigde afbeelding: rest van het item behouden */ }
+          s.put({ id, text: o.text || '', url: o.url || '', hasImg, box: o.box === 'outbox' ? 'outbox' : 'inbox', ts: o.ts || Date.now() });
         }
-      };
-      reader.readAsText(file);
+      });
+      localStorage.removeItem(OLD_KEY);
     }
 
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2400);
+    /* ---------- Afbeeldingen ---------- */
+    const urls = new Map();
+
+    async function imgUrl(id) {
+      if (!urls.has(id)) {
+        const buf = await tx('readonly', (_, imgs) => imgs.get(id));
+        if (!buf) return '';
+        if (!urls.has(id)) urls.set(id, URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' })));
+      }
+      return urls.get(id);
     }
 
-    // Global Paste (Ctrl+V / Cmd+V)
+    const lazy = new IntersectionObserver(entries => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        lazy.unobserve(target);
+        imgUrl(target.dataset.id).then(u => { if (u) target.src = u; }).catch(() => {});
+      }
+    }, { rootMargin: '600px' });
+
+    async function compress(file) {
+      const src = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        await new Promise((ok, fail) => { img.onload = ok; img.onerror = fail; img.src = src; });
+        const w = img.naturalWidth, h = img.naturalHeight;
+        // Begrens de korte zijde, zodat tekst in hoge screenshots leesbaar blijft.
+        const scale = Math.min(1, 1290 / Math.min(w, h), Math.sqrt(12e6 / (w * h)));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; // transparante PNG wordt anders zwart
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(ok => canvas.toBlob(ok, 'image/jpeg', 0.8));
+        canvas.width = canvas.height = 0; // geheugen direct vrijgeven op iOS
+        if (!blob) throw new Error('compressie mislukt');
+        return await new Response(blob).arrayBuffer();
+      } finally {
+        URL.revokeObjectURL(src);
+      }
+    }
+
+    /* ---------- Toevoegen ---------- */
+    function makeId() {
+      return window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2);
+    }
+
+    async function addItem({ text = '', url = '', buf = null }) {
+      const item = { id: makeId(), text, url, hasImg: !!buf, box: 'inbox', ts: Date.now() };
+      await tx('readwrite', (s, imgs) => { s.put(item); if (buf) imgs.put(buf, item.id); });
+      items.push(item);
+      // Vraag de browser om de opslag niet automatisch op te ruimen.
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    }
+
+    async function addFiles(files) {
+      if (!files.length) return;
+      toast('Bezig met opslaan…', null, 60000);
+      let ok = 0, bad = 0;
+      for (const file of files) { // één voor één: voorkomt geheugenpieken
+        let buf;
+        try { buf = await compress(file); } catch { bad++; continue; }
+        try { await addItem({ buf }); ok++; } catch (err) { setBox('inbox'); return saveError(err); }
+      }
+      if (ok) setBox('inbox');
+      toast(bad ? `${ok} opgeslagen, ${bad} niet leesbaar` : ok > 1 ? `${ok} opgeslagen in Inbox` : 'Opgeslagen in Inbox');
+    }
+
+    function safeUrl(u) {
+      try {
+        const p = new URL(u);
+        return p.protocol === 'https:' || p.protocol === 'http:' ? p.href : '';
+      } catch { return ''; }
+    }
+
+    // Herkent een kale link, "titel + link" en links zonder https://
+    function parse(raw) {
+      const t = raw.trim();
+      if (/^(?:[a-z0-9-]+\.)+[a-z]{2,}\/\S*$/i.test(t)) return { url: safeUrl('https://' + t), text: '' };
+      const m = t.match(/https?:\/\/[^\s<>"]+/i);
+      const found = m ? m[0].replace(/[.,;:!?]+$/, '') : '';
+      const url = safeUrl(found);
+      return url ? { url, text: t.replace(found, '').replace(/[\s.,:;|-]+$/, '').trim() } : { url: '', text: t };
+    }
+
+    async function addText(raw) {
+      if (!raw || !raw.trim()) return;
+      try {
+        await addItem(parse(raw));
+        setBox('inbox');
+        toast('Opgeslagen in Inbox');
+      } catch (err) { saveError(err); }
+    }
+
+    async function quickPaste() {
+      let txt = '';
+      try { txt = await navigator.clipboard.readText(); } catch { /* geweigerd of niet ondersteund */ }
+      if (!txt.trim()) txt = prompt('Plak een link of korte tekst:') || '';
+      addText(txt);
+    }
+
+    /* ---------- Acties ---------- */
+    async function toggle(id) {
+      const i = items.find(x => x.id === id);
+      if (!i) return;
+      const next = { ...i, box: i.box === 'inbox' ? 'outbox' : 'inbox' };
+      try { await tx('readwrite', s => { s.put(next); }); } catch (err) { return saveError(err); }
+      i.box = next.box;
+      render();
+    }
+
+    async function removeItem(id) {
+      const item = items.find(x => x.id === id);
+      if (!item) return;
+      let buf;
+      try {
+        if (item.hasImg) buf = await tx('readonly', (_, imgs) => imgs.get(id));
+        await tx('readwrite', (s, imgs) => { s.delete(id); imgs.delete(id); });
+      } catch { return toast('Verwijderen is niet gelukt'); }
+      items = items.filter(x => x.id !== id);
+      if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); }
+      render();
+      toast('Verwijderd', async () => {
+        try { await tx('readwrite', (s, imgs) => { s.put(item); if (buf) imgs.put(buf, id); }); } catch (err) { return saveError(err); }
+        if (!items.some(x => x.id === id)) items.push(item);
+        render();
+      }, 5000);
+    }
+
+    async function copyInbox() {
+      const list = sorted('inbox').filter(i => i.url || i.text);
+      if (!list.length) return toast('Geen links of tekst in Inbox');
+      try {
+        await navigator.clipboard.writeText(list.map(i => '• ' + [i.text, i.url].filter(Boolean).join(' ')).join('\n'));
+        toast(`${list.length} gekopieerd`);
+      } catch { toast('Kopiëren is niet gelukt'); }
+    }
+
+    async function openImg(id) {
+      const u = await imgUrl(id).catch(() => '');
+      if (!u) return toast('Afbeelding kan niet worden geladen');
+      $('lightbox-img').src = u;
+      $('lightbox').hidden = false;
+      $('lightbox').scrollTop = 0;
+      document.body.style.overflow = 'hidden';
+      $('close').focus({ preventScroll: true });
+    }
+
+    function closeImg() {
+      $('lightbox').hidden = true;
+      $('lightbox-img').removeAttribute('src');
+      document.body.style.overflow = '';
+    }
+
+    /* ---------- Weergave ---------- */
+    const sorted = b => items.filter(i => i.box === b).sort((x, y) => y.ts - x.ts);
+
+    function setBox(b) {
+      box = b;
+      document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.box === b));
+      render();
+    }
+
+    function timeLabel(ts) {
+      const m = Math.floor((Date.now() - ts) / 60000);
+      if (m < 1) return 'nu';
+      if (m < 60) return m + 'm';
+      const h = Math.floor(m / 60);
+      return h < 24 ? h + 'u' : Math.floor(h / 24) + 'd';
+    }
+
+    function el(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text) n.textContent = text;
+      return n;
+    }
+
+    function button(cls, action, icon, label) {
+      const b = el('button', cls);
+      b.dataset.action = action;
+      b.innerHTML = icon; // alleen vaste iconen, nooit gebruikersinvoer
+      if (label) b.append(label);
+      return b;
+    }
+
+    // Gebruikersinvoer gaat alleen via textContent en gecontroleerde href's de pagina in.
+    function card(i) {
+      const art = el('article', 'card');
+      art.dataset.id = i.id;
+
+      if (i.hasImg) {
+        const b = button('thumb', 'open', '');
+        b.setAttribute('aria-label', 'Screenshot openen');
+        const img = el('img');
+        img.alt = '';
+        img.dataset.id = i.id;
+        if (urls.has(i.id)) img.src = urls.get(i.id); else lazy.observe(img);
+        b.append(img);
+        art.append(b);
+      }
+
+      const row = el('div', 'row'), info = el('div', 'info');
+      const href = safeUrl(i.url);
+      let host = '';
+      if (href) {
+        const a = el('a', '', i.text || href.replace(/^https?:\/\/(www\.)?/, ''));
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        info.append(a);
+        if (i.text) host = new URL(href).hostname.replace(/^www\./, '') + ' · ';
+      } else if (i.text) {
+        info.append(el('p', '', i.text));
+      }
+      info.append(el('small', '', host + timeLabel(i.ts)));
+
+      const del = button('icon del', 'delete', ICON.del);
+      del.setAttribute('aria-label', 'Verwijderen');
+      row.append(info, i.box === 'inbox'
+        ? button('move check', 'toggle', ICON.check, 'Check')
+        : button('move', 'toggle', ICON.back, 'Terug'), del);
+      art.append(row);
+      return art;
+    }
+
+    function render() {
+      const list = sorted(box);
+      for (const b of ['inbox', 'outbox']) $('count-' + b).textContent = items.filter(i => i.box === b).length;
+      lazy.disconnect();
+      $('feed').replaceChildren(...list.map(card));
+      $('empty').hidden = list.length > 0;
+      $('empty-title').textContent = box === 'inbox' ? 'Inbox is leeg' : 'Outbox is leeg';
+      $('empty-sub').textContent = box === 'inbox' ? 'Tik onderaan op Screenshot of Plak link.' : 'Gecheckte items verschijnen hier.';
+    }
+
+    let toastTimer, undoFn;
+    function toast(msg, undo = null, ms = 2200) {
+      undoFn = undo;
+      $('toast-text').textContent = msg;
+      $('undo').hidden = !undo;
+      $('toast').hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { $('toast').hidden = true; }, ms);
+    }
+
+    /* ---------- Events ---------- */
+    document.querySelector('.tabs').addEventListener('click', e => {
+      const t = e.target.closest('.tab');
+      if (t) setBox(t.dataset.box);
+    });
+    $('feed').addEventListener('click', e => {
+      const b = e.target.closest('[data-action]');
+      if (!b) return;
+      const id = b.closest('.card').dataset.id;
+      ({ open: openImg, toggle, delete: removeItem })[b.dataset.action](id);
+    });
+    $('pick').addEventListener('click', () => $('file-input').click());
+    $('file-input').addEventListener('change', e => {
+      const files = [...e.target.files]; // kopie, want reset leegt de lijst
+      e.target.value = '';
+      addFiles(files);
+    });
+    $('paste').addEventListener('click', quickPaste);
+    $('copy').addEventListener('click', copyInbox);
+    $('undo').addEventListener('click', () => { const fn = undoFn; $('toast').hidden = true; if (fn) fn(); });
+    $('lightbox').addEventListener('click', closeImg);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeImg(); });
     document.addEventListener('paste', e => {
-      const file = Array.from(e.clipboardData?.items || []).find(i => i.type.startsWith('image/'))?.getAsFile();
-      if (file) {
-        openAddModal();
-        processImageFile(file);
-      }
+      const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
+      if (files.length) addFiles(files); else addText(e.clipboardData?.getData('text/plain'));
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) load().then(render).catch(() => {}); // tijden en andere tabbladen bijwerken
     });
 
-    // Drag & Drop on Drop Zone
-    const dropZone = document.getElementById('drop-zone');
-    ['dragenter', 'dragover'].forEach(evt => {
-      dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.add('drop-active'); });
-    });
-    ['dragleave', 'drop'].forEach(evt => {
-      dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.classList.remove('drop-active'); });
-    });
-    dropZone.addEventListener('drop', e => {
-      const file = e.dataTransfer?.files?.[0];
-      if (file && file.type.startsWith('image/')) {
-        openAddModal();
-        processImageFile(file);
-      }
-    });
-
-    // Init
-    loadItems();
-    renderItems();
-    if (new URLSearchParams(window.location.search).get('new') === '1') {
-      openAddModal();
-    }
+    (async () => {
+      try { await migrate(); } catch { toast('Oude items konden niet worden overgezet', null, 5000); }
+      try { await load(); } catch { toast('Opslag is niet beschikbaar in deze browser', null, 5000); }
+      render();
+    })();
   </script>
 </body>
 </html>
