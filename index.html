@@ -2,133 +2,210 @@
 <html lang="nl">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; worker-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SnapVault" />
-  <meta name="theme-color" content="#ffffff" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <link rel="icon" type="image/png" href="icon.png" />
   <title>SnapVault</title>
   <style>
     :root {
-      --ink: #09090b; --dark: #18181b; --mid: #52525b; --soft: #71717a;
-      --line: #e4e4e7; --fill: #f4f4f5;
-      --left: max(16px, env(safe-area-inset-left));
-      --right: max(16px, env(safe-area-inset-right));
+      --bg: #f2f2f7; --card: #fff; --raised: #fff; --ink: #000; --mid: rgba(60,60,67,.76);
+      --line: rgba(60,60,67,.2); --fill: rgba(118,118,128,.14); --seg: #fff;
+      --tint: #0066d6; --tint-fill: #006fe6; --red: #d70015; --red-fill: #d92d20; --green-fill: #248a3d;
+      --glass: rgba(249,249,251,.86);
+      --left: max(16px, env(safe-area-inset-left)); --right: max(16px, env(safe-area-inset-right));
+      --nav: calc(44px + env(safe-area-inset-top));
     }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000; --card: #1c1c1e; --raised: #2c2c2e; --ink: #fff; --mid: rgba(235,235,245,.66);
+        --line: rgba(120,120,128,.4); --fill: rgba(118,118,128,.3); --seg: #636366;
+        --tint: #409cff; --tint-fill: #0a6cdf; --red: #ff6961; --red-fill: #c9302a; --green-fill: #248a3d;
+        --glass: rgba(28,28,30,.86);
+      }
+    }
+    /* 1rem = 17px, en volgt op iPhone de ingestelde tekstgrootte */
+    html { font-size: 17px; -webkit-text-size-adjust: 100%; color-scheme: light dark; }
+    @media (pointer: coarse) { @supports (font: -apple-system-body) { html { font: -apple-system-body; } } }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     [hidden] { display: none !important; }
-    html { -webkit-text-size-adjust: 100%; }
     body {
-      margin: 0; min-height: 100vh; background: var(--fill); color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      padding-bottom: calc(96px + env(safe-area-inset-bottom));
+      margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 1rem; line-height: 1.3;
+      padding-bottom: calc(92px + env(safe-area-inset-bottom));
     }
-    button { font: inherit; border: 0; cursor: pointer; touch-action: manipulation; transition: transform .1s; }
-    button:active { transform: scale(.97); }
-    :focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
-    svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .wrap { max-width: 512px; margin: 0 auto; }
+    button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+    button:active { opacity: .55; }
+    :focus-visible { outline: 3px solid var(--tint); outline-offset: 2px; }
+    svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .wrap { max-width: 640px; margin: 0 auto; }
+    .round { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 22px; color: var(--tint); }
 
-    header {
-      position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--line);
-      padding: calc(10px + env(safe-area-inset-top)) var(--right) 10px var(--left);
-    }
-    header .wrap { display: flex; align-items: center; gap: 12px; }
-    .tabs { display: flex; flex: 1; padding: 4px; border-radius: 12px; background: var(--fill); }
-    .tab { flex: 1; min-height: 44px; border-radius: 8px; background: none; color: var(--mid); font-size: 14px; font-weight: 600; }
-    .tab[aria-pressed="true"] { background: #fff; color: var(--dark); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-    .tab span { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--soft); }
-    .icon { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--fill); color: var(--mid); }
+    /* Navigatiebalk en grote titel */
+    nav { position: sticky; top: 0; z-index: 20; height: var(--nav); padding: env(safe-area-inset-top) var(--right) 0 var(--left); background: var(--bg); }
+    nav .wrap { position: relative; display: flex; align-items: center; justify-content: flex-end; height: 44px; }
+    nav b { position: absolute; left: 50px; right: 50px; text-align: center; font-weight: 600; opacity: 0; transition: opacity .15s; pointer-events: none; }
+    .scrolled nav b { opacity: 1; }
+    main { padding: 0 var(--right) 0 var(--left); }
+    h1 { margin: 0 0 8px; font-size: 2rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
 
-    main { padding: 16px var(--right) 0 var(--left); }
-    .card { margin-bottom: 12px; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 0 0 1px rgba(0,0,0,.05); }
-    .thumb { display: block; width: 100%; height: 280px; padding: 0; background: var(--line); }
-    .thumb:active { transform: none; }
-    .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
-    .row { display: flex; align-items: center; gap: 8px; padding: 10px 8px 10px 14px; }
-    .info { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; }
-    .info a, .info p { margin: 0; color: var(--dark); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-    .info p { -webkit-line-clamp: 8; white-space: pre-line; }
-    .info a { padding: 4px 0; text-decoration-color: #a1a1aa; text-underline-offset: 2px; }
-    .info small { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; color: var(--soft); }
-    .move { min-height: 44px; padding: 0 14px; display: flex; align-items: center; gap: 6px; border-radius: 12px; background: var(--fill); color: #3f3f46; font-size: 13px; font-weight: 600; }
-    .move.check { background: var(--dark); color: #fff; }
-    .move svg { width: 17px; height: 17px; }
-    .more { background: none; color: var(--mid); }
-    .info .note { margin-top: 2px; font-weight: 400; color: var(--mid); }
+    .search { position: relative; margin-bottom: 6px; color: var(--mid); }
+    .search svg { position: absolute; left: 9px; top: 11px; width: 18px; height: 18px; pointer-events: none; }
+    .search input { width: 100%; height: 40px; padding: 0 10px 0 33px; border: 0; border-radius: 11px; background: var(--fill); color: var(--ink); font: inherit; font-size: max(1rem, 16px); -webkit-appearance: none; appearance: none; }
+    .search input::placeholder { color: var(--mid); opacity: 1; }
 
-    #search { width: 100%; height: 44px; margin-top: 10px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--fill); color: var(--ink); font: inherit; font-size: 16px; -webkit-appearance: none; appearance: none; }
-    #search::placeholder { color: var(--soft); }
-    .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+    .stick { position: sticky; top: var(--nav); z-index: 19; margin: 0 -16px; padding: 6px 16px 10px; background: var(--bg); }
+    .scrolled .stick { box-shadow: 0 .5px 0 var(--line); }
+    .seg { position: relative; display: flex; height: 40px; padding: 2px; border-radius: 11px; background: var(--fill); }
+    .seg::before { content: ''; position: absolute; inset: 2px 50% 2px 2px; border-radius: 9px; background: var(--seg); box-shadow: 0 2px 6px rgba(0,0,0,.12); transition: transform .25s cubic-bezier(.3,.8,.3,1); }
+    .seg[data-box="outbox"]::before { transform: translateX(100%); }
+    .tab { position: relative; flex: 1; font-size: .88rem; font-weight: 500; }
+    .tab::after, .chip::after { content: ''; position: absolute; inset: -4px 0; }
+    .tab[aria-pressed="true"] { font-weight: 600; }
+    .tab span { margin-left: 3px; color: var(--mid); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
-    .chip { flex: none; min-height: 44px; padding: 0 14px; border-radius: 12px; background: #fff; color: #3f3f46; font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: inset 0 0 0 1px var(--line); }
-    .chip[aria-pressed="true"] { background: var(--dark); color: #fff; box-shadow: none; }
-    #filters { margin: 0 auto 12px; }
+    .chip { position: relative; flex: none; min-height: 36px; padding: 0 14px; border-radius: 18px; background: var(--fill); font-size: .88rem; font-weight: 500; white-space: nowrap; }
+    .chip[aria-pressed="true"] { background: var(--tint-fill); color: #fff; }
+    #filters { margin: 0 -16px 8px; padding: 4px 16px; }
 
-    #catbar { position: fixed; z-index: 40; left: var(--left); right: var(--right); bottom: calc(86px + env(safe-area-inset-bottom)); max-width: 512px; margin: 0 auto; padding: 12px 14px 14px; border-radius: 16px; background: #fff; box-shadow: 0 8px 28px rgba(0,0,0,.18), 0 0 0 1px rgba(0,0,0,.06); }
-    #catbar p { margin: 0 0 8px; font-size: 13px; font-weight: 500; color: var(--mid); }
+    /* Lijst */
+    .group { overflow: hidden; border-radius: 14px; background: var(--card); }
+    .item { position: relative; overflow: hidden; background: var(--card); touch-action: pan-y; }
+    .row { position: relative; display: flex; align-items: center; min-height: 68px; padding: 6px 4px; background: var(--card); -webkit-user-select: none; user-select: none; }
+    .item + .item .row::before { content: ''; position: absolute; top: 0; left: 52px; right: 0; height: 1px; background: var(--line); transform: scaleY(.5); }
+    .tick { width: 48px; height: 48px; flex: none; display: grid; place-items: center; }
+    .tick i { width: 24px; height: 24px; display: grid; place-items: center; border: 1.5px solid var(--mid); border-radius: 12px; color: transparent; }
+    .tick svg { width: 15px; height: 15px; stroke-width: 3; }
+    .tick.on i { background: var(--tint-fill); border-color: transparent; color: #fff; }
+    .thumb { width: 52px; height: 56px; flex: none; margin-right: 12px; overflow: hidden; border-radius: 8px; background: var(--fill); }
+    .thumb { position: relative; }
+    .thumb::after { content: ''; position: absolute; inset: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line); }
+    .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .thumb img:not([src]) { visibility: hidden; }
+    .info { flex: 1; min-width: 0; padding: 3px 0; }
+    .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; width: 100%; margin: 0; padding: 2px 0; color: var(--ink); text-align: left; text-decoration: none; overflow-wrap: anywhere; }
+    p.title { -webkit-line-clamp: 6; white-space: pre-line; -webkit-user-select: text; user-select: text; }
+    .note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; font-size: .88rem; color: var(--mid); white-space: pre-line; overflow-wrap: anywhere; }
+    .info small { display: block; overflow: hidden; font-size: .77rem; color: var(--mid); white-space: nowrap; text-overflow: ellipsis; }
+    .under { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 20px; color: #fff; font-size: .88rem; font-weight: 600; background: var(--green-fill); }
+    .under.back { background: var(--tint-fill); }
+    .under.del { justify-content: flex-end; background: var(--red-fill); }
+    .under > * { opacity: .6; transition: transform .15s, opacity .15s; }
+    .under.ready > * { opacity: 1; transform: scale(1.12); }
 
-    body:has(dialog[open]) { overflow: hidden; }
-    dialog { width: 100%; max-width: 512px; max-height: 85vh; margin: auto auto 0; padding: 0; border: 0; border-radius: 20px 20px 0 0; background: #fff; color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
-    dialog::backdrop { background: rgba(0,0,0,.45); }
-    #sheet-body { padding: 20px var(--right) calc(16px + env(safe-area-inset-bottom)) var(--left); }
-    #sheet h2 { margin: 0 0 12px; font-size: 17px; font-weight: 600; outline: none; }
-    #sheet label, #sheet .hint { display: block; margin: 0 0 8px; font-size: 13px; line-height: 1.45; color: var(--mid); }
-    #sheet textarea { display: block; width: 100%; height: 76px; margin-bottom: 16px; padding: 10px 12px; border: 1px solid #d4d4d8; border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; resize: none; }
-    #sheet .chips { flex-wrap: wrap; margin-bottom: 16px; }
-    .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; padding: 0; background: none; border-top: 1px solid var(--line); color: var(--ink); font-size: 15px; font-weight: 500; text-align: left; }
-    .line small { font-size: 13px; font-weight: 400; color: var(--soft); }
-    .line span { min-width: 0; overflow-wrap: anywhere; }
-    .line:disabled { color: #a1a1aa; cursor: default; }
-    .line button { min-height: 44px; padding: 0 8px; background: none; color: var(--mid); font-size: 13px; font-weight: 600; }
-    .red, .line button.red { color: #b91c1c; }
-    .done { width: 100%; min-height: 50px; margin-top: 12px; border-radius: 14px; background: var(--dark); color: #fff; font-size: 14px; font-weight: 600; }
-    .done.light { background: var(--fill); color: var(--dark); }
+    #banner { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 4px 4px 14px; flex-wrap: wrap; }
+    #banner svg { color: var(--tint); }
+    #banner p { flex: 1; min-width: 200px; margin: 0; font-size: .88rem; }
+    #banner div { display: flex; width: 100%; justify-content: flex-end; }
+    .link { min-height: 44px; padding: 0 12px; color: var(--tint); font-size: .94rem; }
+    .link.strong { font-weight: 600; }
 
-    #empty { padding: 80px 16px; text-align: center; font-size: 13px; color: var(--soft); }
-    #empty b { display: block; margin-bottom: 4px; font-size: 14px; font-weight: 600; color: #3f3f46; }
+    #empty { padding: 72px 24px; text-align: center; color: var(--mid); font-size: .88rem; }
+    #empty svg { width: 48px; height: 48px; margin-bottom: 12px; stroke-width: 1.2; }
+    #empty b { display: block; margin-bottom: 4px; font-size: 1.2rem; font-weight: 700; color: var(--ink); }
 
-    .bar {
-      position: fixed; inset: auto 0 0; z-index: 30; background: #fff; border-top: 1px solid var(--line);
-      padding: 12px var(--right) calc(12px + env(safe-area-inset-bottom)) var(--left);
-    }
+    .bar, .menu, #catbar { -webkit-backdrop-filter: saturate(180%) blur(24px); backdrop-filter: saturate(180%) blur(24px); }
+    .bar { position: fixed; inset: auto 0 0; z-index: 30; padding: 10px var(--right) calc(10px + env(safe-area-inset-bottom)) var(--left); background: var(--glass); box-shadow: 0 -.5px 0 var(--line); }
     .bar .wrap { display: flex; gap: 10px; }
-    .bar button { flex: 1; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 16px; background: var(--fill); color: var(--dark); font-size: 14px; font-weight: 600; }
-    .bar .main { background: var(--dark); color: #fff; }
+    .bar button, .primary { flex: 1; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; background: var(--fill); color: var(--tint); font-weight: 600; }
+    .bar .main, .primary { background: var(--tint-fill); color: #fff; }
+    .primary { width: 100%; }
+
+    #catbar { position: fixed; z-index: 40; left: var(--left); right: var(--right); bottom: calc(82px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; padding: 12px 14px 10px; border-radius: 18px; background: var(--glass); box-shadow: 0 8px 32px rgba(0,0,0,.22), 0 0 0 .5px var(--line); }
+    #catbar p { margin: 0 0 4px; font-size: .77rem; color: var(--mid); }
+
+    /* Menu naast de knop */
+    #veil { position: fixed; inset: 0; z-index: 45; touch-action: none; }
+    .menu { position: absolute; width: 270px; max-height: calc(100vh - 32px); overflow-y: auto; border-radius: 14px; background: var(--glass); box-shadow: 0 10px 40px rgba(0,0,0,.28), 0 0 0 .5px var(--line); animation: pop .16s ease-out; }
+    @keyframes pop { from { opacity: 0; transform: scale(.85); } }
+    .menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 6px 16px; text-align: left; }
+    .menu button + button { box-shadow: 0 -.5px 0 var(--line); }
+    .menu button.gap { box-shadow: 0 -7px 0 var(--fill); margin-top: 7px; }
+    .menu button span { flex: 1; min-width: 0; }
+    .menu small { display: block; font-size: .77rem; color: var(--mid); }
+    .menu button:active { opacity: 1; background: var(--fill); }
+    button:disabled { opacity: .4; cursor: default; }
+    .red { color: var(--red) !important; }
+
+    /* Onderpaneel */
+    body:has(dialog[open]) { overflow: hidden; }
+    dialog { width: 100%; max-width: 640px; max-height: 88vh; margin: auto auto 0; padding: 0; border: 0; border-radius: 14px 14px 0 0; background: var(--bg); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; }
+    dialog[open] { animation: up .28s cubic-bezier(.2,.8,.2,1); }
+    @keyframes up { from { transform: translateY(100%); } }
+    dialog::backdrop { background: rgba(0,0,0,.4); }
+    #sheet-body { padding: 6px var(--right) calc(20px + env(safe-area-inset-bottom)) var(--left); }
+    .sheet-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin: 0 -12px 8px; }
+    .sheet-top h2 { margin: 0; font-size: 1rem; font-weight: 600; outline: none; }
+    .sheet-top button { justify-self: end; grid-column: 3; }
+    .sheet-top button.cancel { justify-self: start; grid-column: 1; grid-row: 1; }
+    .tint { color: var(--tint); }
+    .hint { margin: 8px 16px 14px; font-size: .77rem; color: var(--mid); }
+    textarea { display: block; width: 100%; height: 130px; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--card); color: var(--ink); font: inherit; font-size: max(1rem, 16px); resize: none; }
+    @media (prefers-color-scheme: dark) { dialog { background: #1c1c1e; } dialog .group, textarea { background: #2c2c2e; } }
+    .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0 6px 0 16px; text-align: left; }
+    .line + .line { box-shadow: 0 -.5px 0 var(--line); }
+    .line > span { flex: 1; min-width: 0; padding: 8px 0; overflow-wrap: anywhere; }
+    .line small { font-size: .88rem; color: var(--mid); }
+    .line > small, .line > svg { margin-right: 10px; }
+    .line > svg { color: var(--tint); stroke-width: 2.4; }
+    .line .link { padding: 0 10px; font-size: .88rem; }
 
     #lightbox { position: fixed; inset: 0; z-index: 50; overflow: auto; background: #000; overscroll-behavior: contain; }
-    #lightbox img { display: block; width: 100%; max-width: 900px; min-height: 0; margin: 0 auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-    #close { position: fixed; top: calc(12px + env(safe-area-inset-top)); right: var(--right); background: var(--dark); color: #fff; border: 1px solid #52525b; }
+    #lightbox img { display: block; width: 100%; max-width: 900px; margin: 0 auto; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+    #close { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: var(--right); background: rgba(60,60,64,.9); color: #fff; }
 
     #toast {
-      position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
-      display: flex; align-items: center; width: max-content; max-width: calc(100vw - 32px); padding: 0 16px; min-height: 44px;
-      border-radius: 14px; background: var(--dark); color: #fff; font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,.2);
+      position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
+      display: flex; align-items: center; width: max-content; max-width: calc(100vw - 32px); min-height: 44px; padding: 0 18px;
+      border-radius: 22px; background: #2c2c2e; color: #fff; font-size: .88rem; box-shadow: 0 8px 24px rgba(0,0,0,.25), 0 0 0 .5px rgba(255,255,255,.12);
     }
-    #undo { min-height: 44px; margin: 0 -16px 0 4px; padding: 0 16px; background: none; color: #93c5fd; font-weight: 600; white-space: nowrap; }
+    #undo { min-height: 44px; margin: 0 -18px 0 0; padding: 0 18px 0 14px; color: #6cb4ff; font-weight: 600; white-space: nowrap; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after, dialog[open] { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
 
-  <header>
+  <nav>
     <div class="wrap">
-      <div class="tabs">
-        <button class="tab" data-box="inbox" aria-pressed="true">Inbox <span id="count-inbox">0</span></button>
-        <button class="tab" data-box="outbox" aria-pressed="false">Outbox <span id="count-outbox">0</span></button>
-      </div>
-      <button class="icon" id="menu" aria-label="Menu">
-        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-      </button>
+      <b id="nav-title" aria-hidden="true">Inbox</b>
+      <button class="round" id="menu" aria-label="Menu"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path style="stroke-width:2.4" d="M7.8 12h.01M12 12h.01M16.2 12h.01"/></svg></button>
     </div>
-    <div class="wrap" id="search-wrap" hidden><input id="search" type="search" placeholder="Zoeken" aria-label="Zoeken in links, tekst, notities en categorieën" autocomplete="off" enterkeyhint="search" /></div>
-  </header>
+  </nav>
 
   <main>
-    <div class="wrap chips" id="filters" hidden></div>
-    <div class="wrap" id="feed"></div>
-    <div id="empty" hidden><b id="empty-title"></b><span id="empty-sub"></span></div>
+    <div class="wrap">
+      <h1 id="big-title">Inbox</h1>
+      <div class="search" id="search-wrap" hidden>
+        <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+        <input id="search" type="search" placeholder="Zoek" aria-label="Zoeken in links, tekst, notities en categorieën" autocomplete="off" enterkeyhint="search" />
+      </div>
+    </div>
+    <div class="stick"><div class="wrap seg" id="tabs" data-box="inbox">
+        <button class="tab" data-box="inbox" aria-pressed="true">Inbox <span id="count-inbox">0</span></button>
+        <button class="tab" data-box="outbox" aria-pressed="false">Outbox <span id="count-outbox">0</span></button>
+    </div></div>
+    <div class="wrap">
+      <div class="chips" id="filters" hidden></div>
+      <div class="group" id="banner" hidden>
+        <svg viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/></svg>
+        <p id="banner-text"></p>
+        <div><button class="link" id="banner-later">Later</button><button class="link strong" id="banner-go">Maak back-up</button></div>
+      </div>
+      <div class="group" id="feed"></div>
+      <div id="empty" hidden>
+        <svg viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v5a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 13h5l1.5 3h5L16 13h5"/></svg>
+        <b id="empty-title"></b><span id="empty-sub"></span>
+      </div>
+    </div>
   </main>
 
   <input id="file-input" type="file" accept="image/*" multiple hidden />
@@ -136,42 +213,51 @@
 
   <div class="bar">
     <div class="wrap">
-      <button class="main" id="pick">
-        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 16l4.6-4.6a2 2 0 012.8 0L16 16m-2-2l1.6-1.6a2 2 0 012.8 0L20 14M14 8h.01"/></svg>
-        Screenshot
-      </button>
       <button id="paste">
-        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1.5"/></svg>
         Plakken
+      </button>
+      <button class="main" id="pick">
+        <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M4 17l4.6-4.6a2 2 0 012.8 0L16 17m-2-2l1.6-1.6a2 2 0 012.8 0l2 2M15 9h.01"/></svg>
+        Screenshot
       </button>
     </div>
   </div>
 
   <div id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot" hidden>
     <img id="lightbox-img" alt="Screenshot op volledige breedte" />
-    <button class="icon" id="close" aria-label="Sluiten"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="round" id="close" aria-label="Sluit"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
 
   <div id="catbar" hidden><p>Verplaatst naar Outbox. Categorie kiezen?</p><div class="chips" id="catbar-chips"></div></div>
-
+  <div id="veil" hidden><div class="menu" id="menu-list"></div></div>
   <dialog id="sheet"><div id="sheet-body"></div></dialog>
-
-  <div id="toast" role="status" hidden><span id="toast-text"></span><button id="undo" hidden>Ongedaan maken</button></div>
+  <div id="toast" role="status" hidden><span id="toast-text"></span><button id="undo" hidden>Herstel</button></div>
 
   <script>
     const OLD_KEY = 'snapvault_simple_v1';
     const $ = id => document.getElementById(id);
+    const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
     const ICON = {
-      check: '<svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>',
-      back: '<svg viewBox="0 0 24 24"><path d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>',
-      more: '<svg viewBox="0 0 24 24" style="stroke-width:3"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>'
+      check: svg('<path d="M5 12.5l4.5 4.5L19 7"/>'),
+      back: svg('<path d="M4 9h10a6 6 0 010 12h-3M4 9l5-5M4 9l5 5"/>'),
+      more: svg('<path style="stroke-width:3" d="M5 12h.01M12 12h.01M19 12h.01"/>'),
+      share: svg('<path d="M12 15V3m0 0L8 7m4-4l4 4M7 11H6a2 2 0 00-2 2v6a2 2 0 002 2h12a2 2 0 002-2v-6a2 2 0 00-2-2h-1"/>'),
+      note: svg('<path d="M12 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-6M10 14l1-3.5L18.5 3 21 5.5 13.500 13z"/>'),
+      tag: svg('<path d="M3.500 11V5a1.500 1.500 0 011.500-1.500h6L20.500 13a1.500 1.500 0 010 2.100l-5.400 5.400a1.500 1.500 0 01-2.100 0zM8 8h.01"/>'),
+      del: svg('<path d="M5 7h14M10 7V4h4v3M7 7l.8 12.200a2 2 0 002 1.800h4.400a2 2 0 002-1.800L17 7M10.500 11v6M13.500 11v6"/>'),
+      save: svg('<path d="M12 3v11m0 0l-4-4m4 4l4-4M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>'),
+      restore: svg('<path d="M4 12a8 8 0 108-8 8 8 0 00-6 2.700L4 9M4 4v5h5M12 8v4.500l3 1.500"/>'),
+      copy: svg('<rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>')
     };
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
     let items = [];
     let box = 'inbox';
     let cats = [];
     let filter = null;  // null = alles, '' = zonder categorie, anders de naam
     let query = '';
     let lastBackup = 0;
+    let snooze = 0;     // back-upherinnering uitgesteld tot dit moment
 
     /* ---------- Opslag: IndexedDB (metadata en afbeeldingen apart) ---------- */
     let dbPromise = null;
@@ -221,15 +307,16 @@
       items = await tx('readonly', s => s.getAll());
       cats = (await getMeta('cats')) || ['Recepten', 'Tech', 'Kopen'];
       lastBackup = (await getMeta('lastBackup')) || 0;
+      snooze = (await getMeta('snooze')) || 0;
     }
 
     // Wijzigt één item: eerst wegschrijven, dan pas tonen.
-    async function update(id, patch) {
+    async function update(id, patch, quiet = false) {
       const i = items.find(x => x.id === id);
       if (!i) return false;
       try { await tx('readwrite', s => { s.put({ ...i, ...patch }); }); } catch (err) { saveError(err); return false; }
       Object.assign(i, patch);
-      render();
+      if (!quiet) render();
       return true;
     }
 
@@ -386,12 +473,25 @@
     }
 
     /* ---------- Acties ---------- */
-    async function toggle(id) {
+    // Laat een rij verdwijnen; het item is dan al opgeslagen.
+    async function leave(item, dir = 0) {
+      if (!item || !item.isConnected || calm.matches) return;
+      const opt = { duration: 170, easing: 'ease-out', fill: 'forwards' };
+      const wait = a => Promise.race([a.finished.catch(() => {}), new Promise(ok => setTimeout(ok, 400))]);
+      if (dir) await wait(item.querySelector('.row').animate({ transform: `translateX(${dir * 100}%)` }, opt));
+      await wait(item.animate([{ height: item.offsetHeight + 'px' }, { height: 0 }], opt));
+    }
+
+    async function toggle(id, item, dir) {
       const i = items.find(x => x.id === id);
       if (!i) return;
       const out = i.box === 'inbox';
-      if (await update(id, out ? { box: 'outbox', moved: Date.now() } : { box: 'inbox' }) && out) showCatbar(id);
-      else hideCatbar();
+      if (!await update(id, out ? { box: 'outbox', moved: Date.now() } : { box: 'inbox' }, true)) return render();
+      const tick = item && item.querySelector('.tick');
+      if (tick) tick.classList.toggle('on', out);
+      await leave(item, dir);
+      render();
+      if (out) showCatbar(id); else hideCatbar();
     }
 
     /* ---------- Categorieën ---------- */
@@ -447,29 +547,70 @@
       render();
     }
 
+    /* ---------- Menu naast een knop ---------- */
+    let menuFrom = null;
+    function closeMenu() {
+      if ($('veil').hidden) return;
+      $('veil').hidden = true;
+      if (menuFrom && menuFrom.isConnected) menuFrom.focus({ preventScroll: true });
+    }
+
+    function openMenu(anchor, entries) {
+      hideCatbar();
+      menuFrom = anchor;
+      const m = $('menu-list');
+      m.replaceChildren(...entries.filter(Boolean).map(({ label, icon, run, hint, red, gap, disabled }) => {
+        const b = el('button', [red && 'red', gap && 'gap'].filter(Boolean).join(' '));
+        const t = el('span', '', label);
+        if (hint) t.append(el('small', '', hint));
+        b.append(t);
+        b.insertAdjacentHTML('beforeend', ICON[icon]);
+        b.disabled = !!disabled;
+        b.addEventListener('click', () => { closeMenu(); run(); });
+        return b;
+      }));
+      $('veil').hidden = false;
+      const a = anchor.getBoundingClientRect(), h = m.offsetHeight, below = a.bottom + h + 12 < innerHeight;
+      m.style.right = Math.max(12, document.documentElement.clientWidth - a.right) + 'px';
+      m.style.top = Math.max(12, below ? a.bottom + 4 : a.top - h - 4) + 'px';
+      m.style.transformOrigin = below ? 'top right' : 'bottom right';
+      const first = m.querySelector('button:not(:disabled)');
+      if (first) first.focus({ preventScroll: true });
+    }
+
     /* ---------- Onderpaneel ---------- */
     let sheetClose = null;
-    function openSheet(title, nodes, onClose = null, doneLabel = 'Klaar') {
-      const h = el('h2', '', title);
+    function openSheet(title, nodes, onClose = null, cancel = false) {
+      const top = el('div', 'sheet-top'), h = el('h2', '', title);
       h.tabIndex = -1;
-      const done = el('button', doneLabel === 'Klaar' ? 'done' : 'done light', doneLabel);
+      h.style.gridColumn = 2;
+      const done = el('button', cancel ? 'link cancel' : 'link strong', cancel ? 'Annuleer' : 'Gereed');
       done.addEventListener('click', () => $('sheet').close());
-      $('sheet-body').replaceChildren(h, ...nodes, done);
+      top.append(h, done);
+      $('sheet-body').replaceChildren(top, ...nodes);
       sheetClose = onClose;
       hideCatbar();
       if (!$('sheet').open) $('sheet').showModal();
       h.focus();
     }
 
-    function line(label, onClick, { hint = '', cls = '', disabled = false } = {}) {
+    function group(...rows) {
+      const g = el('div', 'group');
+      g.append(...rows);
+      return g;
+    }
+
+    function line(label, onClick, { hint = '', cls = '', disabled = false, checked = false } = {}) {
       const b = el('button', 'line ' + cls);
-      b.append(el('span', '', label), el('small', '', hint));
+      b.append(el('span', '', label));
+      if (hint) b.append(el('small', '', hint));
+      if (checked) b.insertAdjacentHTML('beforeend', ICON.check);
       b.disabled = disabled;
       b.addEventListener('click', onClick);
       return b;
     }
 
-    async function itemSheet(id) {
+    async function itemMenu(id, anchor) {
       const item = items.find(x => x.id === id);
       if (!item) return;
       // Vooraf laden: iOS staat delen alleen direct na een tik toe.
@@ -478,9 +619,20 @@
         const buf = await tx('readonly', (_, imgs) => imgs.get(id)).catch(() => null);
         if (buf) file = new File([buf], 'screenshot.jpg', { type: 'image/jpeg' });
       }
-      const label = el('label', '', 'Notitie');
+      openMenu(anchor, [
+        { label: 'Deel', icon: 'share', run: () => shareItem(item, file) },
+        { label: 'Notitie', icon: 'note', run: () => noteSheet(id) },
+        { label: 'Categorie', icon: 'tag', hint: item.cat, run: () => itemCatSheet(id) },
+        { label: 'Verwijder', icon: 'del', red: true, gap: true, run: () => removeItem(id, anchor.closest('.item')) }
+      ]);
+    }
+
+    function noteSheet(id) {
+      const item = items.find(x => x.id === id);
+      if (!item) return;
       const note = el('textarea');
-      note.id = 'note'; label.htmlFor = 'note';
+      note.id = 'note';
+      note.setAttribute('aria-label', 'Notitie');
       note.maxLength = 500;
       note.placeholder = 'Bijvoorbeeld: voor vakantie';
       note.value = item.note || '';
@@ -490,20 +642,18 @@
         if (now && v !== (now.note || '')) return update(id, { note: v });
       };
       note.addEventListener('change', saveNote);
+      openSheet('Notitie', [note], saveNote);
+      note.focus();
+    }
 
-      const chips = el('div', 'chips');
-      const draw = () => {
-        const cur = (items.find(x => x.id === id) || {}).cat || '';
-        const set = async c => { await update(id, { cat: c === cur ? '' : c }); draw(); };
-        chips.replaceChildren(...cats.map(c => chip(c, c === cur, () => set(c))),
-          chip('+ Nieuw', null, async () => { const c = await newCat(); if (c) set(c); }));
-      };
-      draw();
-
-      openSheet('Item bewerken', [label, note, el('div', 'hint', 'Categorie'), chips,
-        line('Delen', () => shareItem(item, file)),
-        line('Verwijderen', () => { sheetClose = null; $('sheet').close(); removeItem(id); }, { cls: 'red' })
-      ], saveNote);
+    function itemCatSheet(id) {
+      const cur = (items.find(x => x.id === id) || {}).cat || '';
+      const set = async c => { if (await update(id, { cat: c })) $('sheet').close(); };
+      openSheet('Categorie', [group(
+        line('Geen', () => set(''), { checked: !cur }),
+        ...cats.map(c => line(c, () => set(c), { checked: c === cur })),
+        line('Nieuwe categorie…', async () => { const c = await newCat(); if (c) set(c); }, { cls: 'tint' })
+      )]);
     }
 
     async function shareItem(item, file) {
@@ -519,14 +669,15 @@
       try { await navigator.clipboard.writeText(txt); toast('Gekopieerd om te delen'); } catch { toast('Delen is niet gelukt'); }
     }
 
-    function menuSheet() {
+    function mainMenu() {
       const n = items.filter(i => i.box === 'inbox' && (i.url || i.text)).length;
-      openSheet('Menu', [
-        line('Back-up maken', makeBackup, { hint: lastBackup ? 'Laatste: ' + new Date(lastBackup).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Nog nooit gemaakt', disabled: !items.length }),
-        line('Back-up terugzetten', () => $('restore-input').click()),
-        line('Categorieën beheren', catSheet, { hint: String(cats.length) }),
-        line('Outbox opruimen', cleanSheet, { hint: String(items.filter(i => i.box === 'outbox').length) }),
-        line('Inbox-links kopiëren', () => { $('sheet').close(); copyInbox(); }, { hint: String(n), disabled: !n })
+      const date = lastBackup && new Date(lastBackup).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' });
+      openMenu($('menu'), [
+        { label: 'Maak back-up', icon: 'save', hint: date ? 'Laatste: ' + date : 'Nog nooit gemaakt', disabled: !items.length, run: makeBackup },
+        { label: 'Zet back-up terug', icon: 'restore', run: () => $('restore-input').click() },
+        { label: 'Beheer categorieën', icon: 'tag', gap: true, run: catSheet },
+        { label: 'Kopieer Inbox-links', icon: 'copy', disabled: !n, run: copyInbox },
+        { label: 'Ruim Outbox op', icon: 'del', gap: true, disabled: !items.some(i => i.box === 'outbox'), run: cleanSheet }
       ]);
     }
 
@@ -534,7 +685,7 @@
       const rows = cats.map(c => {
         const n = items.filter(i => i.cat === c).length;
         const row = el('div', 'line'), acts = el('div');
-        const ren = el('button', '', 'Hernoem'), del = el('button', 'red', 'Verwijder');
+        const ren = el('button', 'link', 'Hernoem'), del = el('button', 'link red', 'Verwijder');
         acts.style.flex = 'none';
         ren.setAttribute('aria-label', 'Hernoem ' + c);
         del.setAttribute('aria-label', 'Verwijder ' + c);
@@ -549,7 +700,7 @@
         row.append(name, acts);
         return row;
       });
-      openSheet('Categorieën', [...rows, line('+ Nieuwe categorie', async () => { if (await newCat()) catSheet(); })]);
+      openSheet('Categorieën', [group(...rows, line('Nieuwe categorie…', async () => { if (await newCat()) catSheet(); }, { cls: 'tint' }))]);
     }
 
     /* ---------- Outbox opruimen ---------- */
@@ -559,9 +710,9 @@
         const hit = out.filter(i => Date.now() - (i.moved || i.ts) >= days * 864e5);
         return line(label, () => cleanOutbox(hit), { hint: hit.length + (hit.length === 1 ? ' item' : ' items'), disabled: !hit.length });
       };
-      openSheet('Outbox opruimen', [
-        el('div', 'hint', 'Telt vanaf het moment dat je een item hebt gecheckt.'),
-        row('Ouder dan 30 dagen', 30), row('Ouder dan 90 dagen', 90), row('Ouder dan 1 jaar', 365), row('Hele Outbox', 0)
+      openSheet('Ruim Outbox op', [
+        group(row('Ouder dan 30 dagen', 30), row('Ouder dan 90 dagen', 90), row('Ouder dan 1 jaar', 365), row('Hele Outbox', 0)),
+        el('div', 'hint', 'Telt vanaf het moment dat je een item hebt gecheckt.')
       ]);
     }
 
@@ -656,13 +807,13 @@
       } catch { return toast('Back-up maken is niet gelukt'); }
       $('toast').hidden = true;
       const mb = (file.size / 1e6).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
-      const save = el('button', 'done', 'Bestand opslaan');
+      const save = el('button', 'primary', 'Bewaar bestand');
       save.addEventListener('click', () => saveBackup(file));
       // Aparte knop: iOS opent het deelmenu alleen direct na een tik.
       openSheet('Back-up is klaar', [
         el('div', 'hint', `${total} item(s), ${mb} MB.${missing ? ` Let op: ${missing} afbeelding(en) ontbreken.` : ''} Bewaar het bestand buiten je telefoon, bijvoorbeeld in iCloud Drive of Google Drive.`),
         save
-      ], null, 'Annuleren');
+      ], null, true);
     }
 
     async function saveBackup(file) {
@@ -684,6 +835,7 @@
       lastBackup = Date.now();
       setMeta('lastBackup', lastBackup).catch(() => {});
       $('sheet').close();
+      render();
       toast('Back-up opgeslagen');
     }
 
@@ -739,7 +891,7 @@
       if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); }
     }
 
-    async function removeItem(id) {
+    async function removeItem(id, el, dir) {
       const item = items.find(x => x.id === id);
       if (!item) return;
       let buf;
@@ -748,6 +900,7 @@
         await tx('readwrite', (s, imgs) => { s.delete(id); imgs.delete(id); });
       } catch { return toast('Verwijderen is niet gelukt'); }
       items = items.filter(x => x.id !== id);
+      await leave(el, dir);
       dropUrl(id);
       render();
       toast('Verwijderd', async () => {
@@ -789,6 +942,7 @@
       if (b !== box) scrollTo(0, 0);
       box = b;
       if (b === 'inbox') hideCatbar();
+      $('tabs').dataset.box = b;
       document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.box === b));
       render();
     }
@@ -796,9 +950,9 @@
     function timeLabel(ts) {
       const m = Math.floor((Date.now() - ts) / 60000);
       if (m < 1) return 'nu';
-      if (m < 60) return m + 'm';
+      if (m < 60) return m + ' min';
       const h = Math.floor(m / 60);
-      return h < 24 ? h + 'u' : Math.floor(h / 24) + 'd';
+      return h < 24 ? h + ' u' : Math.floor(h / 24) + ' d';
     }
 
     function el(tag, cls, text) {
@@ -818,45 +972,49 @@
 
     // Gebruikersinvoer gaat alleen via textContent en gecontroleerde href's de pagina in.
     function card(i) {
-      const art = el('article', 'card');
-      art.dataset.id = i.id;
+      const item = el('div', 'item'), row = el('div', 'row'), info = el('div', 'info');
+      item.dataset.id = i.id;
+      const out = i.box === 'outbox';
+
+      const tick = button('tick' + (out ? ' on' : ''), 'toggle', `<i>${ICON.check}</i>`);
+      tick.setAttribute('aria-label', out ? 'Zet terug in Inbox' : 'Check: verplaats naar Outbox');
+      row.append(tick);
 
       if (i.hasImg) {
         const b = button('thumb', 'open', '');
-        b.setAttribute('aria-label', 'Screenshot openen');
+        b.setAttribute('aria-label', 'Open screenshot');
         const img = el('img');
         img.alt = '';
         img.dataset.id = i.id;
         if (urls.has(i.id)) img.src = urls.get(i.id); else lazy.observe(img);
         b.append(img);
-        art.append(b);
+        row.append(b);
       }
 
-      const row = el('div', 'row'), info = el('div', 'info');
       const href = safeUrl(i.url);
       const meta = [];
       if (href) {
-        const a = el('a', '', i.text || href.replace(/^https?:\/\/(www\.)?/, ''));
+        const a = el('a', 'title', i.text || href.replace(/^https?:\/\/(www\.)?/, ''));
         a.href = href;
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
         info.append(a);
-        if (i.text) meta.push(new URL(href).hostname.replace(/^www\./, ''));
+        meta.push(new URL(href).hostname.replace(/^www\./, ''));
       } else if (i.text) {
-        info.append(el('p', '', i.text));
+        info.append(el('p', 'title', i.text));
+      } else {
+        info.append(button('title', 'open', '', 'Screenshot'));
       }
       if (i.note) info.append(el('p', 'note', i.note));
       if (i.cat) meta.push(i.cat);
       meta.push(timeLabel(i.ts));
       info.append(el('small', '', meta.join(' · ')));
 
-      const more = button('icon more', 'more', ICON.more);
-      more.setAttribute('aria-label', 'Notitie, categorie, delen of verwijderen');
-      row.append(info, i.box === 'inbox'
-        ? button('move check', 'toggle', ICON.check, 'Check')
-        : button('move', 'toggle', ICON.back, 'Terug'), more);
-      art.append(row);
-      return art;
+      const more = button('round', 'more', ICON.more);
+      more.setAttribute('aria-label', 'Meer opties');
+      row.append(info, more);
+      item.append(row);
+      return item;
     }
 
     function matches(i) {
@@ -874,13 +1032,26 @@
       $('filters').scrollLeft = left;
     }
 
+    // Herinnering: laatste back-up ouder dan 30 dagen, of na 7 dagen nog geen enkele.
+    function renderBanner() {
+      const day = 864e5, now = Date.now();
+      const oldest = Math.min(...items.map(i => i.ts));
+      const due = items.length > 0 && now > snooze && (lastBackup ? now - lastBackup > 30 * day : now - oldest > 7 * day);
+      $('banner').hidden = !due || !!query;
+      if (due) $('banner-text').textContent = lastBackup
+        ? `Je laatste back-up is ${Math.floor((now - lastBackup) / day)} dagen oud.`
+        : 'Je hebt nog geen back-up. Alles staat alleen op dit toestel.';
+    }
+
     function render() {
       if (filter && !cats.includes(filter)) filter = null;
       const found = { inbox: sorted('inbox').filter(matches), outbox: sorted('outbox').filter(matches) };
       const list = box === 'outbox' && filter !== null ? found.outbox.filter(i => (i.cat || '') === filter) : found[box];
       for (const b of ['inbox', 'outbox']) $('count-' + b).textContent = found[b].length;
       $('search-wrap').hidden = !items.length;
+      $('nav-title').textContent = $('big-title').textContent = box === 'inbox' ? 'Inbox' : 'Outbox';
       renderFilters();
+      renderBanner();
       lazy.disconnect();
       $('feed').replaceChildren(...list.map(card));
 
@@ -893,13 +1064,14 @@
         title = 'Geen items in deze categorie';
         sub = 'Kies Alles om de hele Outbox te zien.';
       }
+      $('feed').hidden = !list.length;
       $('empty').hidden = list.length > 0;
       $('empty-title').textContent = title;
       $('empty-sub').textContent = sub;
     }
 
     let toastTimer, undoFn;
-    function toast(msg, undo = null, ms = 2200, label = 'Ongedaan maken') {
+    function toast(msg, undo = null, ms = 2200, label = 'Herstel') {
       hideCatbar();
       ($('sheet').open ? $('sheet') : document.body).append($('toast')); // zichtbaar boven een open paneel
       $('undo').textContent = label;
@@ -912,15 +1084,17 @@
     }
 
     /* ---------- Events ---------- */
-    document.querySelector('.tabs').addEventListener('click', e => {
+    $('tabs').addEventListener('click', e => {
       const t = e.target.closest('.tab');
       if (t) setBox(t.dataset.box);
     });
     $('feed').addEventListener('click', e => {
       const b = e.target.closest('[data-action]');
       if (!b) return;
-      const id = b.closest('.card').dataset.id;
-      ({ open: openImg, toggle, more: itemSheet })[b.dataset.action](id);
+      const item = b.closest('.item'), id = item.dataset.id;
+      if (b.dataset.action === 'open') openImg(id);
+      if (b.dataset.action === 'toggle') toggle(id, item);
+      if (b.dataset.action === 'more') itemMenu(id, b);
     });
     $('pick').addEventListener('click', () => $('file-input').click());
     $('file-input').addEventListener('change', e => {
@@ -929,7 +1103,65 @@
       addFiles(files);
     });
     $('paste').addEventListener('click', quickPaste);
-    $('menu').addEventListener('click', menuSheet);
+    $('menu').addEventListener('click', mainMenu);
+    $('veil').addEventListener('click', e => { if (e.target === $('veil')) closeMenu(); });
+    $('banner-go').addEventListener('click', makeBackup);
+    $('banner-later').addEventListener('click', () => {
+      snooze = Date.now() + 7 * 864e5;
+      setMeta('snooze', snooze).catch(() => {});
+      render();
+    });
+
+    // Kleine titel in de balk zodra de grote titel uit beeld is.
+    new IntersectionObserver(([e]) => document.body.classList.toggle('scrolled', !e.isIntersecting), { rootMargin: '-50px 0px 0px' }).observe($('big-title'));
+
+    /* ---------- Vegen: rechts = Check of Terug, links = Verwijder ---------- */
+    let swipe = null, swiped = false;
+    $('feed').addEventListener('pointerdown', e => {
+      swiped = false;
+      const item = e.target.closest('.item');
+      // De linkerrand blijft vrij voor het terug-gebaar van iOS.
+      if (!item || swipe || e.pointerType !== 'touch' || !e.isPrimary || e.clientX < 24) return;
+      swipe = { item, row: item.querySelector('.row'), pid: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false, under: null };
+    });
+    $('feed').addEventListener('pointermove', e => {
+      const w = swipe;
+      if (!w || e.pointerId !== w.pid) return;
+      w.dx = e.clientX - w.x;
+      const dy = Math.abs(e.clientY - w.y);
+      if (!w.on) {
+        if (dy > 10 && dy > Math.abs(w.dx)) { swipe = null; return; }
+        if (Math.abs(w.dx) < 12) return;
+        w.on = swiped = true;
+        w.under = el('div', 'under');
+        w.item.prepend(w.under);
+      }
+      const del = w.dx < 0, back = box === 'outbox';
+      const kind = del ? 'del' : back ? 'back' : 'check';
+      if (w.kind !== kind) {
+        w.kind = kind;
+        w.under.innerHTML = ICON[kind] + `<span>${del ? 'Verwijder' : back ? 'Zet terug' : 'Check'}</span>`;
+      }
+      w.ready = Math.abs(w.dx) > w.item.offsetWidth * 0.35;
+      w.under.className = `under ${kind}${w.ready ? ' ready' : ''}`;
+      w.row.style.transform = `translateX(${w.dx}px)`;
+    });
+    const endSwipe = ok => e => {
+      const w = swipe;
+      if (!w || e.pointerId !== w.pid) return;
+      swipe = null;
+      if (!w.on) return;
+      setTimeout(() => { swiped = false; }, 300);
+      const id = w.item.dataset.id;
+      if (ok && w.ready) return w.dx < 0 ? removeItem(id, w.item, -1) : toggle(id, w.item, 1);
+      w.row.style.transition = 'transform .2s ease-out';
+      w.row.style.transform = '';
+      setTimeout(() => { w.under.remove(); w.row.style.transition = ''; }, 220);
+    };
+    window.addEventListener('pointerup', endSwipe(true));
+    window.addEventListener('pointercancel', endSwipe(false));
+    $('feed').addEventListener('click', e => { if (swiped) { e.preventDefault(); e.stopPropagation(); } }, true);
+
     $('search').addEventListener('input', e => { query = e.target.value.trim(); render(); });
     $('search').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
     $('catbar-chips').addEventListener('scroll', () => { if (!$('catbar').hidden) keepCatbar(); });
@@ -942,7 +1174,7 @@
     $('sheet').addEventListener('close', () => { const fn = sheetClose; sheetClose = null; if (fn) fn(); });
     $('undo').addEventListener('click', () => { const fn = undoFn; $('toast').hidden = true; if (fn) fn(); });
     $('lightbox').addEventListener('click', closeImg);
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeImg(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closeImg(); } });
     document.addEventListener('paste', e => {
       if (e.target.closest && e.target.closest('input, textarea')) return; // gewoon plakken in een veld
       const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
@@ -958,6 +1190,9 @@
       try { await load(); } catch { toast('Opslag is niet beschikbaar in deze browser', null, 5000); }
       render();
     })();
+
+    // Bewaart de app zelf op het toestel, zodat hij ook zonder internet opent.
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   </script>
 </body>
 </html>
